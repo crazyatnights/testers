@@ -1,0 +1,540 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#EC0000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Santander">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<title>Santander</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { 
+    width: 100%; height: 100%; overflow: hidden; 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #000;
+  }
+  #app {
+    width: 100%; height: 100%; position: relative; overflow: hidden;
+    max-width: 430px; margin: 0 auto; background: #000;
+  }
+
+  /* Splash Screen */
+  .splash {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, #E8000A 0%, #C40006 40%, #A00005 100%);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+    transition: opacity 0.6s ease;
+  }
+  .splash.hidden { opacity: 0; pointer-events: none; }
+  .splash-logo {
+    display: flex; align-items: center; gap: 12px;
+    animation: splashPulse 1.5s ease-in-out;
+  }
+  @keyframes splashPulse {
+    0% { transform: scale(0.8); opacity: 0; }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .splash-logo img { width: 56px; height: 56px; }
+  .splash-logo span {
+    font-size: 36px; font-weight: 400; color: white;
+    letter-spacing: -0.5px;
+  }
+
+  /* Login Screen */
+  .login {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, #E8000A 0%, #C40006 40%, #A00005 60%, #A00005 100%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 24px;
+    overflow-y: auto;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .login.active { opacity: 1; pointer-events: auto; }
+  .login-header {
+    width: 100%; display: flex; justify-content: flex-end;
+    padding: 16px 0;
+  }
+  .hamburger img { width: 28px; height: 20px; cursor: pointer; }
+  .login-logo { margin-top: 20px; margin-bottom: 8px; }
+  .login-logo img { width: 72px; height: 72px; }
+  .login-greeting {
+    font-size: 32px; color: white; font-weight: 300;
+    margin-bottom: 36px; letter-spacing: 0.3px;
+  }
+  .login-form {
+    width: 100%; display: flex; flex-direction: column; gap: 16px;
+  }
+  .nif-wrapper { position: relative; }
+  .nif-wrapper select {
+    width: 100%; background: #EC0000; color: white;
+    border: none; border-radius: 6px; padding: 16px 48px 16px 20px;
+    font-size: 18px; font-weight: 500;
+    appearance: none; -webkit-appearance: none;
+    cursor: pointer;
+  }
+  .nif-wrapper .chevron {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    width: 14px; height: 14px; pointer-events: none;
+  }
+  .login-input {
+    width: 100%; background: white; border: none; border-radius: 6px;
+    padding: 18px 20px; font-size: 18px; color: #333;
+    outline: none;
+  }
+  .login-input::placeholder { color: #999; }
+  .login-input:focus { box-shadow: 0 0 0 2px #EC0000; }
+  .remember-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 8px; margin-bottom: 8px; cursor: pointer;
+  }
+  .remember-circle {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid #EC0000; background: #EC0000;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background 0.2s;
+  }
+  .remember-circle.unchecked { background: transparent; }
+  .remember-circle img { width: 14px; height: 14px; }
+  .remember-text { color: white; font-size: 15px; }
+  .entrar-btn {
+    width: 100%; background: #EC0000; color: white;
+    border: none; border-radius: 30px; padding: 18px;
+    font-size: 18px; font-weight: 700; letter-spacing: 1.5px;
+    cursor: pointer; margin-top: 16px;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .entrar-btn:active { transform: scale(0.97); background: #D40000; }
+  .recover-link {
+    color: white; font-size: 16px; text-align: center;
+    margin-top: 24px; cursor: pointer; text-decoration: none;
+  }
+  .recover-link:hover { text-decoration: underline; }
+
+  /* Home Screen */
+  .home {
+    position: absolute; inset: 0;
+    background: #F5F5F5;
+    display: flex; flex-direction: column;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.4s ease;
+    overflow: hidden;
+  }
+  .home.active { opacity: 1; pointer-events: auto; }
+  .home-header {
+    background: #EC0000; color: white;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 12px;
+    flex-shrink: 0;
+  }
+  .back-btn { width: 28px; height: 28px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .back-btn img { width: 24px; height: 24px; }
+  .home-title { font-size: 20px; font-weight: 500; flex: 1; display: flex; align-items: center; }
+  .flame { display: inline-block; vertical-align: middle; width: 22px; height: 22px; margin: 0 4px; }
+  .onepay { font-weight: 400; }
+  .home-hamburger img { width: 28px; height: 20px; cursor: pointer; }
+  .home-content { flex: 1; overflow-y: auto; padding: 16px; }
+  .cards-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+  .card-main {
+    grid-column: 1 / -1; background: white; border-radius: 12px; padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+  .card-main-title {
+    display: flex; align-items: center; gap: 10px;
+    font-size: 22px; font-weight: 700; color: #222; margin-bottom: 16px;
+  }
+  .card-main-title .icon {
+    width: 32px; height: 32px; background: #EC0000; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-main-title .icon img { width: 20px; height: 20px; }
+  .card-features { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .card-features li {
+    font-size: 15px; color: #333; display: flex; align-items: flex-start; gap: 8px;
+  }
+  .card-features li::before {
+    content: ''; width: 6px; height: 6px; background: #EC0000;
+    border-radius: 50%; flex-shrink: 0; margin-top: 7px;
+  }
+  .card-features li strong { color: #111; }
+  .card-small {
+    background: white; border-radius: 12px; padding: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    display: flex; flex-direction: column; gap: 8px;
+    cursor: pointer; transition: transform 0.15s;
+  }
+  .card-small:active { transform: scale(0.97); }
+  .card-small-icon {
+    width: 36px; height: 36px; background: #FFF0F0; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-small-icon img { width: 22px; height: 22px; }
+  .card-small-text { font-size: 14px; color: #333; font-weight: 500; line-height: 1.3; }
+
+  .tabs { display: flex; border-bottom: 1px solid #E0E0E0; margin-bottom: 12px; flex-shrink: 0; }
+  .tab {
+    flex: 1; padding: 12px 8px; text-align: center; font-size: 13px; color: #666; cursor: pointer;
+    border-bottom: 3px solid transparent; transition: all 0.2s;
+  }
+  .tab.active { color: #EC0000; border-bottom-color: #EC0000; font-weight: 600; }
+  .recipients-list { display: flex; flex-direction: column; }
+  .recipient {
+    padding: 16px 0; border-bottom: 1px solid #EEE;
+    display: flex; align-items: center; justify-content: space-between; cursor: pointer;
+  }
+  .recipient-info { flex: 1; }
+  .recipient-name { font-size: 16px; font-weight: 600; color: #222; margin-bottom: 4px; }
+  .recipient-iban { font-size: 13px; color: #888; }
+  .recipient-arrow { width: 20px; height: 20px; }
+
+  /* Toast */
+.toast {
+  position: fixed; bottom: 200px; left: 50%; transform: translateX(-50%) translateY(100px);
+  background: #333; color: white; padding: 14px 24px; border-radius: 12px;
+  font-size: 14px; text-align: left; max-width: 90%; width: 320px; z-index: 1000;
+  opacity: 0; transition: all 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+.toast.error { background: #C62828; }
+
+  /* Install Banner */
+  .install-banner {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #EC0000; color: white; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    z-index: 500; transform: translateY(100%); transition: transform 0.3s ease;
+    max-width: 430px; margin: 0 auto; border-radius: 16px 16px 0 0;
+  }
+  .install-banner.show { transform: translateY(0); }
+  .install-banner-text { font-size: 14px; font-weight: 500; }
+  .install-banner-btn {
+    background: white; color: #EC0000; border: none; border-radius: 20px;
+    padding: 8px 20px; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .install-close { background: none; border: none; color: white; font-size: 20px; cursor: pointer; margin-left: 12px; }
+
+  /* Keyboard simulation */
+  .keyboard {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: #D1D5DB; padding: 8px 4px 4px; display: none; z-index: 50;
+  }
+  .keyboard.show { display: block; }
+  .kb-row { display: flex; justify-content: center; gap: 4px; margin-bottom: 6px; }
+  .kb-key {
+    background: white; border-radius: 5px; min-width: 32px; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 500; color: #222; cursor: pointer; flex: 1; max-width: 36px;
+    box-shadow: 0 1px 0 #999;
+  }
+  .kb-key:active { background: #E5E7EB; }
+  .kb-key.wide { flex: 1.5; max-width: 50px; font-size: 14px; }
+  .kb-key.space { flex: 4; max-width: 200px; font-size: 14px; }
+  .kb-key.fn { background: #9CA3AF; color: white; }
+
+  @media (min-width: 431px) {
+    #app { border-left: 1px solid #333; border-right: 1px solid #333; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Splash Screen -->
+  <div class="splash" id="splash">
+    <div class="splash-logo">
+      <img src="logo1.png" alt="Santander Logo" />
+      <span>Santander</span>
+    </div>
+  </div>
+
+  <!-- Login Screen -->
+  <div class="login" id="login">
+    <div class="login-header">
+      <div class="hamburger">
+        <img src="hamburger.png" alt="Menu" />
+      </div>
+    </div>
+    <div class="login-logo">
+      <img src="logo1.png" alt="Login Logo" />
+    </div>
+    <div class="login-greeting">Hola! Santana Moreno Maria Soraya</div>
+
+    <div class="login-form">
+      <div class="nif-wrapper">
+        <select id="nifSelect">
+          <option value="NIF">NIF</option>
+          <option value="NIE">NIE</option>
+          <option value="Pasaporte">Pasaporte</option>
+        </select>
+        <img src="chevron.png" class="chevron" alt="v" />
+      </div>
+
+      <input type="text" class="login-input" id="docInput" placeholder="Número de documento" autocomplete="on">
+      <input type="password" class="login-input" id="passInput" placeholder="Clave de acceso" autocomplete="off">
+
+      <div class="remember-row" id="rememberRow">
+        <div class="remember-circle" id="rememberCircle">
+          <img src="check.png" alt="Check" />
+        </div>
+        <span class="remember-text">Recordar usuario en este dispositivo</span>
+      </div>
+
+      <button class="entrar-btn" id="entrarBtn">ENTRAR</button>
+      <a class="recover-link" id="recoverLink">Recupera tu clave de acceso</a>
+    </div>
+
+    <!-- Simulated Keyboard -->
+    <div class="keyboard" id="keyboard">
+      <div class="kb-row">
+        <div class="kb-key">Q</div><div class="kb-key">W</div><div class="kb-key">E</div>
+        <div class="kb-key">R</div><div class="kb-key">T</div><div class="kb-key">Y</div>
+        <div class="kb-key">U</div><div class="kb-key">I</div><div class="kb-key">O</div>
+        <div class="kb-key">P</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key">A</div><div class="kb-key">S</div><div class="kb-key">D</div>
+        <div class="kb-key">F</div><div class="kb-key">G</div><div class="kb-key">H</div>
+        <div class="kb-key">J</div><div class="kb-key">K</div><div class="kb-key">L</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key fn">⇧</div>
+        <div class="kb-key">Z</div><div class="kb-key">X</div><div class="kb-key">C</div>
+        <div class="kb-key">V</div><div class="kb-key">B</div><div class="kb-key">N</div>
+        <div class="kb-key">M</div>
+        <div class="kb-key fn">⌫</div>
+      </div>
+      <div class="kb-row">
+        <div class="kb-key fn wide">123</div>
+        <div class="kb-key fn">😊</div>
+        <div class="kb-key space">espacio</div>
+        <div class="kb-key fn wide">volver</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Home Screen -->
+  <div class="home" id="home">
+    <div class="home-header">
+      <div class="back-btn" id="backBtn">
+        <img src="back.png" alt="Back" />
+      </div>
+      <div class="home-title">
+        Transferencias 
+        <img src="flame.png" alt="Flame" class="flame" />
+        <span class="onepay">One Pay</span>
+      </div>
+      <div class="home-hamburger">
+        <img src="hamburger.png" alt="Menu" />
+      </div>
+    </div>
+
+    <div class="home-content">
+      <div class="cards-grid">
+        <div class="card-main">
+          <div class="card-main-title">
+            <div class="icon">
+              <img src="icon-send.png" alt="Send" />
+            </div>
+            Enviar dinero
+          </div>
+          <ul class="card-features">
+            <li><strong>Nacional</strong> e internacional</li>
+            <li><strong>Programa</strong> la fecha</li>
+            <li>Establece la <strong>periodicidad</strong></li>
+            <li>Elige la <strong>inmediatez</strong></li>
+          </ul>
+        </div>
+
+        <div class="card-small">
+          <div class="card-small-icon">
+            <img src="icon-accounts.png" alt="Accounts" />
+          </div>
+          <div class="card-small-text">Entre mis cuentas</div>
+        </div>
+
+        <div class="card-small">
+          <div class="card-small-icon">
+            <img src="icon-mobile.png" alt="Mobile" />
+          </div>
+          <div class="card-small-text">Envío a móvil</div>
+        </div>
+
+        <div class="card-small" style="grid-column: 1 / -1;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="card-small-icon">
+              <img src="icon-atm.png" alt="ATM" />
+            </div>
+            <div class="card-small-text">Envío a cajero</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="fav">Destinatarios favoritos</div>
+        <div class="tab" data-tab="emit">Transferencias emitidas</div>
+        <div class="tab" data-tab="per">Periódicas y diferidas</div>
+      </div>
+
+      <div class="recipients-list" id="recipientsList">
+        <div class="recipient">
+          <div class="recipient-info">
+            <div class="recipient-name">Margarita Carrascosa</div>
+            <div class="recipient-iban">ES10 0049 0052 33 2312434</div>
+          </div>
+          <img src="arrow-right.png" class="recipient-arrow" alt=">" />
+        </div>
+        <div class="recipient">
+          <div class="recipient-info">
+            <div class="recipient-name">Asociación 4 amigos</div>
+            <div class="recipient-iban">ES10 0049 0052 33 2312434</div>
+          </div>
+          <img src="arrow-right.png" class="recipient-arrow" alt=">" />
+        </div>
+        <div class="recipient">
+          <div class="recipient-info">
+            <div class="recipient-name">Antonio Altuna Massa</div>
+            <div class="recipient-iban">ES10 0049 0052 33 2312434</div>
+          </div>
+          <img src="arrow-right.png" class="recipient-arrow" alt=">" />
+        </div>
+        <div class="recipient">
+          <div class="recipient-info">
+            <div class="recipient-name">Carlos Massa</div>
+            <div class="recipient-iban">ES10 0049 0052 33 2312434</div>
+          </div>
+          <img src="arrow-right.png" class="recipient-arrow" alt=">" />
+        </div>
+        <div class="recipient">
+          <div class="recipient-info">
+            <div class="recipient-name">Asociación 4 amigos</div>
+            <div class="recipient-iban">ES10 0049 0052 33 2312434</div>
+          </div>
+          <img src="arrow-right.png" class="recipient-arrow" alt=">" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Install Banner -->
+  <div class="install-banner" id="installBanner">
+    <span class="install-banner-text"> Instalar Santander en tu dispositivo</span>
+    <div style="display:flex;align-items:center;">
+      <button class="install-banner-btn" id="installBtn">Instalar</button>
+      <button class="install-close" id="installClose">✕</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const splash = document.getElementById('splash');
+  const login = document.getElementById('login');
+  const home = document.getElementById('home');
+  const docInput = document.getElementById('docInput');
+  const passInput = document.getElementById('passInput');
+  const entrarBtn = document.getElementById('entrarBtn');
+  const rememberCircle = document.getElementById('rememberCircle');
+  const rememberRow = document.getElementById('rememberRow');
+  const keyboard = document.getElementById('keyboard');
+  const toast = document.getElementById('toast');
+  const backBtn = document.getElementById('backBtn');
+  const installBanner = document.getElementById('installBanner');
+  const installBtn = document.getElementById('installBtn');
+  const installClose = document.getElementById('installClose');
+  const tabs = document.querySelectorAll('.tab');
+
+  let remembered = true;
+  let deferredPrompt = null;
+
+  setTimeout(() => {
+    splash.classList.add('hidden');
+    setTimeout(() => { login.classList.add('active'); }, 300);
+  }, 2200);
+
+  rememberRow.addEventListener('click', () => {
+    remembered = !remembered;
+    rememberCircle.classList.toggle('unchecked', !remembered);
+  });
+
+  passInput.addEventListener('focus', () => keyboard.classList.add('show'));
+  passInput.addEventListener('blur', () => setTimeout(() => keyboard.classList.remove('show'), 200));
+
+  entrarBtn.addEventListener('click', () => {
+    const doc = docInput.value.trim();
+    const pass = passInput.value.trim();
+
+    if (!doc || !pass) {
+      showToast('Por favor, completa todos los campos.', 'error');
+      return;
+    }
+
+    if (pass === '123456') {
+      login.classList.remove('active');
+      setTimeout(() => { home.classList.add('active'); }, 300);
+    } else {
+      showToast('Tu cuenta ha sido bloqueada o restringida debido a discrepancias operativas y actividades sospechosas. Contacta con tu oficina.', 'error');
+    }
+  });
+
+  backBtn.addEventListener('click', () => {
+    home.classList.remove('active');
+    setTimeout(() => {
+      login.classList.add('active');
+      passInput.value = '';
+    }, 300);
+  });
+
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      tabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+    });
+  });
+
+  function showToast(msg, type = '') {
+    toast.textContent = msg;
+    toast.className = 'toast ' + type + ' show';
+    setTimeout(() => { toast.classList.remove('show'); }, 4000);
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    setTimeout(() => { installBanner.classList.add('show'); }, 1500);
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+    }
+    installBanner.classList.remove('show');
+  });
+
+  installClose.addEventListener('click', () => {
+    installBanner.classList.remove('show');
+  });
+
+  passInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarBtn.click(); });
+  docInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') passInput.focus(); });
+
+  // Register Service Worker
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW registration failed:', err));
+    });
+  }
+</script>
+</body>
+</html>
